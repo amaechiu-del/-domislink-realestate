@@ -1,8 +1,12 @@
 name: Marketplace verification
 on:
+  push:
+    branches: [feature/domislinker-onelink-foundation]
   pull_request:
     paths:
       - "cloudflare/**"
+      - "src/app/page.tsx"
+      - "src/app/listings/**"
       - "src/app/onelink/**"
       - "src/app/api/onelink/**"
       - "package.json"
@@ -31,6 +35,8 @@ jobs:
         run: node --check scripts/d1-bootstrap.mjs
       - name: Release preflight
         run: node scripts/release-preflight.mjs
+      - name: Reject legacy mock or payment entry points
+        run: node --test scripts/public-entrypoints.test.mjs
       - name: Install frontend dependencies
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install --no-package-lock; fi
