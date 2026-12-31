@@ -37,6 +37,7 @@ export function navigationSection(path){
  if(path==="/onelink")return "discover";
  if(path==="/onelink/saved"||path==="/onelink/compare")return "saved";
  if(path==="/onelink/guide")return "guide";
+ if(path==="/onelink/near-me"||path==="/onelink/business-card")return "near-me";
  if(/^\/onelink\/(listing|community)\/[A-Za-z0-9_-]{1,100}$/.test(path||""))return "discover";
  return null;
 }

@@ -6,7 +6,7 @@ import worker from "./worker.js";
 import {readSavedIds,toggleSavedId} from "../src/lib/saved-listings.mjs";
 function fixture(){
  const db=new DatabaseSync(":memory:");db.exec(readFileSync("cloudflare/schema.sql","utf8"));db.exec(readFileSync("cloudflare/migrations/0007_community_discovery_enquiries.sql","utf8"));
- db.prepare("INSERT INTO communities(id,place_id,name,slug,verified,city_name) VALUES('c','c','Verified Lagos','lagos',1,'Ikeja'),('h','h','Private area','hidden',0,'Ikeja')").run();
+ db.prepare("INSERT INTO communities(id,place_id,name,slug,verified,city_name,country_code) VALUES('c','c','Verified Lagos','lagos',1,'Ikeja','NG'),('h','h','Private area','hidden',0,'Ikeja','NG')").run();
  const insert=db.prepare("INSERT INTO listings(id,owner_id,community_id,title,location_label,price,type,status,expires_at,created_at) VALUES(?,'private-owner',?,?,'Test location',?,?,?,?,?)");
  for(const x of [
   ["a","c","Apartment 100%",100,"rent","published",null,"2026-11-01 00:00:00"],
@@ -29,6 +29,9 @@ test("search and filters are server-side and exclude hidden/expired/draft data",
  assert.deepEqual(ids(await r("/api/listings?type=rent&q=apartment")),["b","a"]);
  assert.deepEqual(ids(await r("/api/listings?q=Ikeja&min_price=100&max_price=100")),["b","a"]);
  assert.deepEqual(ids(await r("/api/listings?min_price=0&max_price=0")),["d"]);
+ assert.deepEqual(ids(await r("/api/listings?type=service&country=NG&city=ikeja")),["d"]);
+ assert.deepEqual(ids(await r("/api/listings?type=service&country=GB&city=ikeja")),[]);
+ assert.equal((await r("/api/listings?city=Ikeja")).status,400);
  assert.deepEqual(ids(await r("/api/listings?community=hidden")),[]);
  assert.deepEqual(ids(await r("/api/listings?q=100%25")),["a"]);
  assert.deepEqual(ids(await r("/api/listings?q=%25")),["a"]);
@@ -43,7 +46,7 @@ test("price and recent keyset pagination have stable tie-breaking and no duplica
 test("cursor cannot cross search, sort, community or price scope",()=>run(async r=>{
  const a=await r("/api/listings?limit=1&q=apartment");
  assert.ok(a.data.next_cursor);
- for(const query of ["q=office","q=apartment&sort=price-asc","q=apartment&min_price=100","q=apartment&community=lagos"]){
+ for(const query of ["q=office","q=apartment&sort=price-asc","q=apartment&min_price=100","q=apartment&community=lagos","q=apartment&country=NG&city=Ikeja"]){
   assert.equal((await r("/api/listings?"+query+"&cursor="+encodeURIComponent(a.data.next_cursor))).status,400)
  }
 }));
