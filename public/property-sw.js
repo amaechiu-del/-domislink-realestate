@@ -17,6 +17,9 @@ self.addEventListener("message",event=>{
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("domislink-property-offline-")&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener("fetch",event=>{
  const req=event.request,url=new URL(req.url);
- if(req.method!=="GET"||url.origin!==self.location.origin||req.mode!=="navigate"||url.search||!["/","/onelink"].includes(url.pathname))return;
+ if(req.method!=="GET"||url.origin!==self.location.origin||req.mode!=="navigate"||!["/","/onelink"].includes(url.pathname))return;
+ // Shareable public search links may use known filter names, never auth/cursor/payment parameters.
+ const allowed=new Set(["q","type","community","min_price","max_price","sort"]);
+ if(url.search&&(url.pathname!=="/onelink"||[...url.searchParams.keys()].some(k=>!allowed.has(k)||url.searchParams.getAll(k).length!==1)))return;
  event.respondWith(fetch(req).catch(async()=>await caches.match(SHELL,{cacheName:CACHE})||new Response("Offline", {status:503})));
 });

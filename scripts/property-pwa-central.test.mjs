@@ -48,4 +48,5 @@ test("offline fallback never intercepts identity, pay, private APIs, query strin
   assert.equal(await h.fire("fetch",{request:{url,method,mode}}),undefined)
  }
  const r=await h.fire("fetch",{request:{url:origin+"/onelink",method:"GET",mode:"navigate"}});assert.equal(await r.text(),"Offline shell");assert.equal(h.stats().network,1);
+ const search=await h.fire("fetch",{request:{url:origin+"/onelink?q=office&type=sale",method:"GET",mode:"navigate"}});assert.equal(await search.text(),"Offline shell");assert.equal(h.stats().network,2);
 });

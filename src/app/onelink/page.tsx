@@ -4,11 +4,12 @@ import ListingCard from "./ListingCard";
 import {CentralAccount,CentralAdvertisement} from "./CentralEcosystem";
 import {Listing,publicOnly,enquiriesEnabled} from "../../lib/listing-ui";
 import {useSavedListings} from "../../lib/use-saved-listings";
+import {usePropertySearches,PropertyFilters as Filters} from "../../lib/use-property-searches";
+import {DEFAULT_FILTERS,normalizeFilters,filtersFromQuery,filtersQuery,searchLabel,searchUrl} from "../../lib/property-search.mjs";
 import "./property-market.css";
 
 type Community={slug:string;name:string};
-type Filters={q:string;type:string;community:string;min_price:string;max_price:string;sort:string};
-const initial:Filters={q:"",type:"",community:"",min_price:"",max_price:"",sort:"recent"};
+const initial:Filters={...DEFAULT_FILTERS};
 const categories=[["","All"],["rent","Rent"],["sale","For sale"],["service","Professionals"],["tenant","Tenant requests"]];
 function params(filters:Filters,cursor?:string){const p=new URLSearchParams({limit:"18"});for(const [k,v] of Object.entries(filters))if(v)p.set(k,v);if(cursor)p.set("cursor",cursor);return p}
 async function getPage(f:Filters,cursor?:string,signal?:AbortSignal){
@@ -19,25 +20,45 @@ async function getPage(f:Filters,cursor?:string,signal?:AbortSignal){
  return {items:data.items as Listing[],cursor:typeof data.next_cursor==="string"?data.next_cursor:null}
 }
 export default function OneLinkMarketplace(){
- const saved=useSavedListings();
+ const saved=useSavedListings(),savedSearches=usePropertySearches();
+ const [filtersReady,setFiltersReady]=useState(false),[searchNotice,setSearchNotice]=useState(""),[shareText,setShareText]=useState("");
  const [draft,setDraft]=useState(initial),[filters,setFilters]=useState(initial),[communityQuery,setCommunityQuery]=useState(""),[communities,setCommunities]=useState<Community[]>([]);
  const [items,setItems]=useState<Listing[]>([]),[cursor,setCursor]=useState<string|null>(null),[loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[error,setError]=useState(""),[moreError,setMoreError]=useState(""),[communityError,setCommunityError]=useState(false),[formError,setFormError]=useState("");
  const generation=useRef(0),pageAbort=useRef<AbortController|null>(null);
  useEffect(()=>{
+  const restore=()=>{const f=filtersFromQuery(window.location.search);if(!f){setDraft({...initial});setFilters({...initial});setFormError("This search link contains invalid filters. Showing all current properties.")}else{setDraft(f);setFilters(f);setFormError("")}setFiltersReady(true)};
+  restore();window.addEventListener("popstate",restore);return()=>window.removeEventListener("popstate",restore);
+ },[]);
+ useEffect(()=>{
+  if(!filtersReady)return;
   const gen=++generation.current,controller=new AbortController();pageAbort.current?.abort();pageAbort.current=controller;
   setLoading(true);setLoadingMore(false);setItems([]);setCursor(null);setError("");setMoreError("");
   getPage(filters,undefined,controller.signal).then(data=>{if(gen===generation.current&&!controller.signal.aborted){setItems(data.items);setCursor(data.cursor)}}).catch(e=>{if(!controller.signal.aborted&&gen===generation.current)setError(e instanceof Error?e.message:"Marketplace unavailable")}).finally(()=>{if(gen===generation.current&&!controller.signal.aborted)setLoading(false)});
   return()=>{controller.abort();pageAbort.current?.abort()}
- },[filters]);
+ },[filters,filtersReady]);
  useEffect(()=>{
   const controller=new AbortController();
   const timer=setTimeout(async()=>{setCommunityError(false);try{const r=await fetch("/api/onelink/communities?q="+encodeURIComponent(communityQuery.slice(0,60)),{cache:"no-store",signal:controller.signal});if(!r.ok)throw Error("Community unavailable");const j=await r.json();if(!controller.signal.aborted)setCommunities(Array.isArray(j.items)?j.items:[])}catch{if(!controller.signal.aborted){setCommunities([]);setCommunityError(true)}}},220);
   return()=>{clearTimeout(timer);controller.abort()}
  },[communityQuery]);
  function update(k:keyof Filters,v:string){setDraft(d=>({...d,[k]:v}));setFormError("")}
- function apply(e:React.FormEvent){e.preventDefault();const min=draft.min_price,max=draft.max_price;if([min,max].some(v=>v!==""&&(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))))||(min&&max&&Number(min)>Number(max))){setFormError("Enter valid whole NGN amounts, with maximum at least the minimum.");return}setFormError("");setFilters({...draft,q:draft.q.trim()})}
- function category(type:string){setDraft(d=>({...d,type}));setFilters(f=>({...f,type}))}
- function clear(){setDraft(initial);setFilters({...initial});setCommunityQuery("");setFormError("")}
+ function commitFilters(candidate:Filters){
+  const f=normalizeFilters(candidate);if(!f){setFormError("Enter valid search criteria and whole NGN amounts, with maximum at least the minimum.");return false}
+  setFormError("");setFilters(f);setSearchNotice("");setShareText("");
+  const q=filtersQuery(f);try{window.history.replaceState(window.history.state,"","/onelink"+(q?"?"+q:""))}catch{}
+  return true
+ }
+ function apply(e:React.FormEvent){e.preventDefault();if(commitFilters(draft))setDraft(normalizeFilters(draft)!)}
+ function category(type:string){setDraft(d=>({...d,type}));commitFilters({...filters,type})}
+ function clear(){setDraft({...initial});commitFilters({...initial});setCommunityQuery("")}
+ function restoreSearch(f:Filters){setDraft({...f});setCommunityQuery("");commitFilters(f)}
+ async function shareSearch(){
+  const url=searchUrl(filters);setShareText("");setSearchNotice("");
+  try{if(navigator.share){await navigator.share({title:"DomisLink Property search",url});return}
+   if(navigator.clipboard){await navigator.clipboard.writeText(url);setSearchNotice("Search link copied.");return}
+  }catch(e){if(e instanceof Error&&e.name==="AbortError")return}
+  setShareText(url)
+ }
  async function loadMore(){
   if(!cursor||loadingMore)return;const gen=generation.current,controller=new AbortController();pageAbort.current=controller;setLoadingMore(true);setMoreError("");
   try{const data=await getPage(filters,cursor,controller.signal);if(!controller.signal.aborted&&gen===generation.current){setItems(prev=>[...new Map([...prev,...data.items].map(x=>[x.id,x])).values()]);setCursor(data.cursor)}}catch(e){if(!controller.signal.aborted&&gen===generation.current)setMoreError(e instanceof Error?e.message:"Could not load more")}finally{if(gen===generation.current&&!controller.signal.aborted)setLoadingMore(false)}
@@ -59,6 +80,17 @@ export default function OneLinkMarketplace(){
     {communityError&&<p role="status">Community suggestions are temporarily unavailable; property search remains available.</p>}{formError&&<p className="property-error" role="alert">{formError}</p>}
     <div className="property-actions"><button className="property-primary">Apply filters</button><button className="property-secondary" type="button" onClick={clear}>Reset filters</button>{filters.community&&<a href={"/onelink/community/"+encodeURIComponent(filters.community)}>Explore community</a>}</div>
    </form>
+   <section aria-label="Reusable searches" className="property-filter" style={{marginTop:14}}>
+    <h2 style={{fontSize:"1.15rem",margin:"0 0 8px"}}>Save time on your next search</h2>
+    <p className="property-note">Current search: {searchLabel(filters)}. Save criteria on this browser or share a link to current results; listings are always checked live.</p>
+    <div className="property-actions">
+     <button type="button" className="property-secondary" disabled={!filtersReady||!savedSearches.ready} onClick={()=>setSearchNotice(savedSearches.save(filters)?"Search saved on this device.":"Search saved for this session only.")}>Save current search</button>
+     <button type="button" className="property-secondary" disabled={!filtersReady} onClick={shareSearch}>Share search</button>
+    </div>
+    {searchNotice&&<p role="status">{searchNotice}</p>}{shareText&&<label className="property-field">Copy search link<input readOnly value={shareText} onFocus={e=>e.target.select()}/></label>}
+    {!savedSearches.persistent&&<p className="property-note">Browser storage is unavailable; search criteria may not survive reload.</p>}
+    {savedSearches.rows.length>0&&<ul style={{paddingLeft:0,listStyle:"none"}}>{savedSearches.rows.map(f=><li key={filtersQuery(f)} style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginTop:8}}><button type="button" className="property-primary" onClick={()=>restoreSearch(f)}>{searchLabel(f)}</button><button type="button" className="property-secondary" aria-label={"Remove saved search "+searchLabel(f)} onClick={()=>savedSearches.remove(f)}>Remove</button></li>)}</ul>}
+   </section>
    {publicOnly&&<p className="property-note">Public discovery release. {enquiriesEnabled?"Sign in to contact advertisers.":"Private enquiries are not activated yet."} Listing payments and agent features will follow.</p>}
    {!saved.persistent&&<p className="property-note">Saved properties cannot currently be retained on this device.</p>}
    <h2>Community marketplace</h2>
