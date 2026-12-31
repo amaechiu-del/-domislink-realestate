@@ -1,5 +1,6 @@
 // Consume the existing Digital City public /api/discover contract through a
 // private Cloudflare binding. No personal location, identity, or credentials.
+import {boundCentralResponse} from "./transport.mjs";
 const origin="https://cities.domislink.com";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const safeText=(x,max)=>typeof x==="string"&&x.trim()===x&&x.length>0&&x.length<=max&&!/[\u0000-\u001f\u007f]/.test(x);
@@ -11,7 +12,7 @@ export async function discoverCentralCity({binding,enabled,community}){
  if(!/^[A-Z]{2}$/.test(country||"")||!safeText(city,120))return {available:false,reason:"location_unavailable"};
  const target=new URL("/api/discover",origin);target.searchParams.set("country",country);target.searchParams.set("city",city);
  try{
-  const response=await binding.fetch(new Request(target,{method:"GET",headers:{accept:"application/json"},redirect:"manual"}));
+  const response=await boundCentralResponse(binding,target,{method:"GET",headers:{accept:"application/json"}});
   if(!response.ok||!response.headers.get("content-type")?.toLowerCase().includes("application/json"))throw Error("City service unavailable");
   const data=await response.json();
   if(!Array.isArray(data?.items)||data.items.length>50)throw Error("Invalid city discovery response");

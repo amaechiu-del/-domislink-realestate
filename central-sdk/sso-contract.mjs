@@ -1,4 +1,5 @@
 // Existing DomisLink SSO contract, recovered gateway 7c6d9d4; no secondary identity system.
+import {centralResponse,boundCentralResponse} from "./transport.mjs";
 export const PRODUCTION_ISSUER="https://sso.domislink.com";
 export const STAGING_ISSUER="https://sso-staging.domislink.com";
 export function issuerFor(env){
@@ -17,11 +18,11 @@ export async function ssoRequest(env,path,init={},fetcher=fetch){
  const options={...init,headers,redirect:"manual"};
  let response;
  if(env.SSO){
-  if(path!=="/health"){const health=await env.SSO.fetch(new Request(issuer+"/health",{redirect:"manual"}));if(!health.ok)throw Error("OneLink binding unavailable");const proof=await health.json();if(proof.issuer!==issuer||proof.service!=="domislink-universal-sso"||proof.ok!==true)throw Error("OneLink binding identity mismatch")}
-  response=await env.SSO.fetch(new Request(url,options))
+  if(path!=="/health"){const health=await boundCentralResponse(env.SSO,issuer+"/health",{headers:{accept:"application/json"}});if(!health.ok)throw Error("OneLink binding unavailable");const proof=await health.json();if(proof.issuer!==issuer||proof.service!=="domislink-universal-sso"||proof.ok!==true)throw Error("OneLink binding identity mismatch")}
+  response=await boundCentralResponse(env.SSO,url,options,{requireJson:path!=="/oauth/revoke"})
  }else{
   if(env.MARKETPLACE_SSO_ENV==="staging")throw Error("Staging OneLink binding required");
-  response=await fetcher(url,{...options,signal:AbortSignal.timeout(8000)})
+  response=await centralResponse(signal=>fetcher(url,{...options,signal}),{requireJson:path!=="/oauth/revoke"})
  }
  if(response.status>=300&&response.status<400)throw Error("OneLink redirects rejected");
  return response;

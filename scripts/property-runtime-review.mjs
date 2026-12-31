@@ -13,9 +13,12 @@ try{
   const result=spawnSync(process.execPath,["node_modules/wrangler/bin/wrangler.js","deploy","--dry-run","--config",config,"--outdir",join(dir,out)],{stdio:"inherit"});
   assert.equal(result.status,0,"Dry-run failed");
  }
+ let adMode="valid";const adPlacement="11111111-1111-4111-8111-111111111111",adKey="dlpub_"+"a".repeat(64);
+ const adFixture=async request=>{const u=new URL(request.url);assert.equal(u.origin,"https://ads.domislink.com");assert.equal(u.pathname,"/api/publisher/serve");assert.equal(u.searchParams.get("placement"),adPlacement);assert.equal(request.headers.get("x-publisher-key"),adKey);return Response.json({placement:{id:adMode==="wrong-placement"?"22222222-2222-4222-8222-222222222222":adPlacement},ad:{title:"Fictional Digital City advertisement",destination_url:adMode==="private"?"https://properties.domislink.com/%61dmin":"https://cities.domislink.com/"}})};
  const vars={MARKETPLACE_RELEASE_MODE:"public-browse",MARKETPLACE_ENQUIRIES_ENABLED:"false",APP_ORIGIN:"https://properties.domislink.com",ONELINK_ISSUER:"https://sso.domislink.com",PROPERTY_CITY_DISCOVERY_ENABLED:"true"};
  mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,workers:[
  {name:"frontend",modules:true,script:readFileSync(join(dir,"front","worker.js"),"utf8"),compatibilityDate:"2026-12-01",compatibilityFlags:["nodejs_compat"],bindings:vars,serviceBindings:{MARKETPLACE_API:"api",ASSETS:async()=>new Response(null,{status:404}),CITY:async request=>{const u=new URL(request.url);assert.equal(u.pathname,"/api/discover");assert.equal(u.searchParams.get("country"),"NG");assert.equal(u.searchParams.get("city"),"Lagos");assert.equal(request.headers.get("authorization"),null);return Response.json({items:[{id:"33333333-3333-4333-8333-333333333333",name:"Fictional Digital Community",type:"Residential",countryCode:"NG",cityName:"Lagos",owner:"PRIVATE"}]})}}},
+ {name:"front-ad",modules:true,script:readFileSync(join(dir,"front","worker.js"),"utf8"),compatibilityDate:"2026-12-01",compatibilityFlags:["nodejs_compat"],bindings:{...vars,PROPERTY_ADSTUDIO_ENABLED:"true",ADSTUDIO_BASE_URL:"https://ads.domislink.com",PROPERTY_ADSTUDIO_ENV:"production",ADSTUDIO_HOME_PLACEMENT_ID:adPlacement,ADSTUDIO_PUBLISHER_KEY:adKey},serviceBindings:{MARKETPLACE_API:"api",ASSETS:async()=>new Response(null,{status:404}),ADSTUDIO:adFixture}},
  {name:"api",modules:true,script:readFileSync(join(dir,"api","worker-entry.js"),"utf8"),compatibilityDate:"2026-12-01",bindings:vars,d1Databases:{DB:"property-local-fixture-only"}}
  ]}));
  const db=await mf.getD1Database("DB","api");
@@ -54,6 +57,11 @@ try{
  if(process.env.PROPERTY_BROWSER_REVIEW==="true"){const {browserReview}=await import("./property-browser-review.mjs");await browserReview(request)}
  for(const path of ["/login","/register"]){const entry=await request(path);assert.ok([301,302,307,308].includes(entry.status));assert.equal(new URL(entry.headers.get("location")).origin,"https://sso.domislink.com")}
  const nullAd=await request("/api/onelink/advertisement");assert.deepEqual(await nullAd.json(),{ad:null});
+ const adFrontend=await mf.getWorker("front-ad");const adUrl="https://properties.domislink.com/api/onelink/advertisement";
+ const validAd=await adFrontend.fetch(adUrl);assert.deepEqual(await validAd.json(),{ad:{title:"Fictional Digital City advertisement",destination:"https://cities.domislink.com/"}});assert.match(validAd.headers.get("cache-control")||"",/no-store/);
+ for(const mode of ["wrong-placement","private"]){adMode=mode;assert.deepEqual(await(await adFrontend.fetch(adUrl)).json(),{ad:null})}
+ console.log("PASS: approved publisher fixture through actual compiled AdStudio route; wrong placement and encoded private destination rejected.");
+
  const session=await request("/api/onelink/session");assert.deepEqual(await session.json(),{enabled:false,authenticated:false});
  const {ssoRuntimeReview}=await import("./property-sso-runtime-review.mjs");await ssoRuntimeReview(dir);
  const {centralRuntimeReview}=await import("./property-central-runtime-review.mjs");await centralRuntimeReview(dir);
