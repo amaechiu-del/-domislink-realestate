@@ -4,6 +4,7 @@ const client=process.env.ONELINK_CLIENT_ID||"";
 const origin=process.env.APP_ORIGIN||"";
 const b64=(bytes:Uint8Array)=>Buffer.from(bytes).toString("base64url");
 export async function GET(req:NextRequest){
+ if(process.env.MARKETPLACE_RELEASE_MODE!=="full"&&process.env.MARKETPLACE_ENQUIRIES_ENABLED!=="true")return NextResponse.json({error:"Private enquiries and login are not activated yet"},{status:503,headers:{"cache-control":"no-store"}});
  if(!client||!origin||new URL(origin).origin!==req.nextUrl.origin)return NextResponse.json({error:"OneLink client or app origin not configured"},{status:503});
  const metadataResponse=await fetch(issuer+"/.well-known/openid-configuration",{cache:"no-store"});
  if(!metadataResponse.ok)return NextResponse.json({error:"OneLink discovery unavailable"},{status:503});

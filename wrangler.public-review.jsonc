@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "domislink-property-public-review",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "MARKETPLACE_RELEASE_MODE": "public-browse",
+    "MARKETPLACE_ENQUIRIES_ENABLED": "false",
+    "APP_ORIGIN": "https://properties.domislink.com",
+    "ONELINK_ISSUER": "https://sso.domislink.com"
+  },
+  "services": [
+    {
+      "binding": "MARKETPLACE_API",
+      "service": "domislink-property-api-local-review"
+    }
+  ]
+}

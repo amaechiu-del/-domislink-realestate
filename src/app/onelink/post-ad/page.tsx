@@ -3,7 +3,7 @@ import CommunityPicker from "./CommunityPicker";
 import {useState} from "react";
 const API=process.env.NEXT_PUBLIC_DOMISLINKER_API_URL||"";
 type Form={title:string;type:string;community_slug:string;location_label:string;price:string};
-export default function NewAdvertisement(){
+function NewAdvertisementInner(){
  const [form,setForm]=useState<Form>({title:"",type:"rent",community_slug:"",location_label:"",price:""});
  const [message,setMessage]=useState("");
  const update=(key:keyof Form,value:string)=>setForm(v=>({...v,[key]:value}));
@@ -26,3 +26,5 @@ export default function NewAdvertisement(){
  <a href="/api/onelink/login">Sign in with OneLink</a><p>Login requires a registered OneLink OAuth client.</p><a href="/onelink/pricing">View advertising packages</a>
  </section></main>;
 }
+
+export default function NewAdvertisement(){ if(process.env.NEXT_PUBLIC_MARKETPLACE_RELEASE_MODE!=="full") return <main style={{fontFamily:"system-ui",padding:30}}><a href="/onelink">← Marketplace</a><h1>Not available in this release</h1><p>Browse published properties now. Commercial and private administration features will follow.</p></main>; return <NewAdvertisementInner/>; }

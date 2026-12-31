@@ -8,7 +8,7 @@ export async function submitEnquiry(req,env){
  if(!/^[0-9a-f-]{36}$/i.test(id)||name.length<2||name.length>100||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||message.length<10||message.length>2000)return reply({error:"Invalid enquiry details"},400);
  if(body.website)return reply({received:true},202);
  try{
-  const listing=await env.DB.prepare("SELECT l.id,l.owner_id FROM listings l WHERE l.id=? AND l.status='published' AND (l.expires_at IS NULL OR l.expires_at>datetime('now'))").bind(id).first();
+  const listing=await env.DB.prepare("SELECT l.id,l.owner_id FROM listings l JOIN communities c ON c.id=l.community_id WHERE c.verified=1 AND l.id=? AND l.status='published' AND (l.expires_at IS NULL OR l.expires_at>datetime('now'))").bind(id).first();
   if(!listing)return reply({error:"Listing not available"},404);
   if(listing.owner_id===user.subject)return reply({error:"Cannot enquire about your own listing"},409);
   const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM listing_enquiries WHERE sender_subject=? AND created_at>datetime('now','-1 hour')").bind(user.subject).first();

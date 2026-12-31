@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 const endpoints={"initialize":"/api/payments/initialize","verify":"/api/payments/verify","reconcile":"/api/payments/reconcile"} as const;
 export async function POST(req:NextRequest,context:{params:Promise<{action:string}>}){
+ if(process.env.MARKETPLACE_RELEASE_MODE!=="full")return NextResponse.json({error:"Commercial and private administration features are not enabled"},{status:403,headers:{"cache-control":"no-store"}});
  const {action}=await context.params;
  if(!(action in endpoints))return NextResponse.json({error:"Unknown action"},{status:404});
  if(req.headers.get("origin")!==req.nextUrl.origin)return NextResponse.json({error:"Invalid origin"},{status:403});

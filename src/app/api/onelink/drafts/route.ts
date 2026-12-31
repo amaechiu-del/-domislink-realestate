@@ -4,6 +4,7 @@ export async function POST(req:NextRequest){return forward(req,"POST")}
 export async function PATCH(req:NextRequest){return forward(req,"PATCH")}
 export async function PUT(req:NextRequest){return forward(req,"PUT")}
 async function forward(req:NextRequest,method:"POST"|"PATCH"|"PUT"){
+ if(process.env.MARKETPLACE_RELEASE_MODE!=="full")return NextResponse.json({error:"Commercial and private administration features are not enabled"},{status:403,headers:{"cache-control":"no-store"}});
  const origin=req.headers.get("origin");if(!origin||origin!==req.nextUrl.origin)return NextResponse.json({error:"Invalid request origin"},{status:403});
  if(!api||!api.startsWith("https://"))return NextResponse.json({error:"Marketplace API not configured"},{status:503});
  const secret=process.env.ONELINK_SESSION_KEY,cookie=req.cookies.get("dlk_session")?.value;

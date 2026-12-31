@@ -2,7 +2,7 @@
 import {useState} from "react";
 type Message={id:string;sender_wa_id:string;message_type:string;text_body:string|null;transcription:string|null;translation:string|null;state:string;created_at:string};
 type Draft={id:string;inbound_id:string;body:string;state:string;created_at:string};
-export default function AgentCommand(){
+function AgentCommandInner(){
  const [tenant,setTenant]=useState(""),[role,setRole]=useState(""),[messages,setMessages]=useState<Message[]>([]),[drafts,setDrafts]=useState<Draft[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false),[text,setText]=useState<Record<string,string>>({});
  async function load(){setBusy(true);setError("");try{
   const r=await fetch("/api/onelink/agents?tenant_id="+encodeURIComponent(tenant),{cache:"no-store"});const data=await r.json();if(!r.ok)throw Error(data.error||"Unable to load inbox");
@@ -27,3 +27,5 @@ export default function AgentCommand(){
  </article>)}</div>}
  </main>
 }
+
+export default function AgentCommand(){ if(process.env.NEXT_PUBLIC_MARKETPLACE_RELEASE_MODE!=="full") return <main style={{fontFamily:"system-ui",padding:30}}><a href="/onelink">← Marketplace</a><h1>Not available in this release</h1><p>Browse published properties now. Commercial and private administration features will follow.</p></main>; return <AgentCommandInner/>; }

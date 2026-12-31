@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 async function proxy(req:NextRequest,method:"GET"|"POST"){
+ if(process.env.MARKETPLACE_RELEASE_MODE!=="full")return NextResponse.json({error:"Commercial and private administration features are not enabled"},{status:403,headers:{"cache-control":"no-store"}});
  const api=process.env.DOMISLINKER_API_URL||"",secret=process.env.ONELINK_SESSION_KEY||"",cookie=req.cookies.get("dlk_session")?.value;
  if(!api.startsWith("https://")||!/^[a-f0-9]{64}$/i.test(secret))return NextResponse.json({error:"Agent gateway unavailable"},{status:503});
  if(!cookie)return NextResponse.json({error:"Sign in with OneLink"},{status:401});

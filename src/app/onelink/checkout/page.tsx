@@ -28,4 +28,6 @@ function Checkout(){
  {error&&<p role="alert">{error}</p>}{reference&&<section style={{padding:14,background:"#fff5e5",borderRadius:10,marginTop:16}}><p>Existing payment reference: <code>{reference}</code></p><button type="button" disabled={busy} onClick={reconcile}>Check payment with Paystack</button><p>Do not pay again while this transaction is unresolved.</p></section>}{recovery&&<p role="status">{recovery}</p>}{reference&&recovery.includes("Payment confirmed")&&<p><a href={"/onelink/payment-return?reference="+encodeURIComponent(reference)}>Verify confirmed payment and publish</a></p>}</>}
  </section></main>;
 }
-export default function CheckoutPage(){return <Suspense fallback={<p>Loading checkout…</p>}><Checkout/></Suspense>}
+function CheckoutPageInner(){return <Suspense fallback={<p>Loading checkout…</p>}><Checkout/></Suspense>}
+
+export default function CheckoutPage(){ if(process.env.NEXT_PUBLIC_MARKETPLACE_RELEASE_MODE!=="full") return <main style={{fontFamily:"system-ui",padding:30}}><a href="/onelink">← Marketplace</a><h1>Not available in this release</h1><p>Browse published properties now. Commercial and private administration features will follow.</p></main>; return <CheckoutPageInner/>; }

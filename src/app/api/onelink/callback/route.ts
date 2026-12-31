@@ -15,7 +15,8 @@ async function verifyIdToken(token:string,nonce:string,jwksUrl:string){
  return p.sub as string;
 }
 export async function GET(req:NextRequest){
- const response=NextResponse.redirect(new URL("/onelink/post-ad",origin||req.url));
+ if(process.env.MARKETPLACE_RELEASE_MODE!=="full"&&process.env.MARKETPLACE_ENQUIRIES_ENABLED!=="true")return NextResponse.json({error:"Private enquiries and login are not activated yet"},{status:503,headers:{"cache-control":"no-store"}});
+ const response=NextResponse.redirect(new URL(process.env.MARKETPLACE_RELEASE_MODE==="full"?"/onelink/post-ad":"/onelink",origin||req.url));
  for(const name of ["dlk_oidc_state","dlk_oidc_verifier","dlk_oidc_nonce"])response.cookies.delete(name);
  try{
   if(!origin||new URL(origin).origin!==req.nextUrl.origin||!client)throw Error("Client not configured");
@@ -37,5 +38,5 @@ export async function GET(req:NextRequest){
   const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify({token:tokens.access_token,expires:Date.now()+Math.min(Number(tokens.expires_in)||900,3600)*1000})));
   response.cookies.set("dlk_session",Buffer.concat([Buffer.from(iv),Buffer.from(ciphertext)]).toString("base64url"),{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:Math.min(Number(tokens.expires_in)||900,3600)});
   return response;
- }catch{return NextResponse.redirect(new URL("/onelink/post-ad?auth=failed",origin||req.url))}
+ }catch{return NextResponse.redirect(new URL("/onelink?auth=failed",origin||req.url))}
 }

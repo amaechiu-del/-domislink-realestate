@@ -16,10 +16,27 @@ import {createDraft,listMyDrafts,updateDraft,renewListing} from "./drafts.js";
 import {initializeCheckout,verifyCheckout,paymentStatus,reconcilePayment} from "./payments.js";
 import { quote } from "./pricing.js";
 import { verifyOneLinkToken } from "./one-link-identity.js";
+const publicReads=new Set(["/api/health","/api/ready","/api/public-ready","/api/listings","/api/communities","/api/communities/detail","/api/communities/nearby"]);
+const enquiryReads=new Set(["/api/me","/api/auth/readiness","/api/enquiries/mine"]);
 const json=(data,status=200,origin="")=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json","access-control-allow-origin":origin,"vary":"Origin","cache-control":"no-store"}});
 export default {async fetch(req,env){
  const url=new URL(req.url),origin=req.headers.get("Origin")||"",allowed=origin===env.APP_ORIGIN?origin:"";
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":allowed,"access-control-allow-methods":"GET, POST, PATCH, OPTIONS","access-control-allow-headers":"Content-Type, Authorization","vary":"Origin"}});
+ // Public launch is fail-closed. Commercial and communications routes require a separately reviewed full release.
+ if(env.MARKETPLACE_RELEASE_MODE!=="full"){
+  const isRead=req.method==="GET";
+  const allowedPublic=isRead&&publicReads.has(url.pathname);
+  const allowedEnquiry=env.MARKETPLACE_ENQUIRIES_ENABLED==="true"&&((isRead&&enquiryReads.has(url.pathname))||(req.method==="POST"&&url.pathname==="/api/enquiries"));
+  if(!allowedPublic&&!allowedEnquiry)return json({error:"This service is not enabled for the public marketplace release"},403,allowed);
+ }
+ if(url.pathname==="/api/public-ready"&&req.method==="GET"){
+  if(!env.DB)return json({ready:false,reason:"D1 binding missing"},503,allowed);
+  try{
+   await env.DB.prepare("SELECT l.id,l.title,l.price,l.type,l.status,l.expires_at,l.location_label,c.slug,c.name,c.latitude,c.longitude,c.city_name,c.state_name,c.country_code,c.verified FROM listings l JOIN communities c ON c.id=l.community_id WHERE 1=0").all();
+   if(env.MARKETPLACE_ENQUIRIES_ENABLED==="true")await env.DB.prepare("SELECT id,listing_id,sender_subject,status FROM listing_enquiries WHERE 1=0").all();
+   return json({ready:true,service:"domislinker-marketplace",release:env.MARKETPLACE_RELEASE_MODE==="full"?"full":"public-browse",enquiries_enabled:env.MARKETPLACE_ENQUIRIES_ENABLED==="true"},200,allowed);
+  }catch{return json({ready:false,reason:"Marketplace database schema unavailable"},503,allowed)}
+ }
  if(url.pathname==="/api/communications/paystack/verify"&&req.method==="POST")return verifyCommunicationsPayment(req,env);
  if(url.pathname==="/api/communications/billing"&&req.method==="GET")return communicationsBilling(req,env);
  if(url.pathname==="/api/whatsapp/send-approved-voice"&&req.method==="POST")return sendApprovedVoice(req,env);
@@ -96,11 +113,11 @@ export default {async fetch(req,env){
  if(url.pathname==="/api/listings"&&req.method==="GET"){
   const community=url.searchParams.get("community"),type=url.searchParams.get("type");
   if(type&&!["rent","sale","service","tenant"].includes(type))return json({error:"Invalid category"},400,allowed);
-  let sql="SELECT l.id,l.title,l.location_label,l.price,l.type,l.status,c.slug AS community_slug,c.latitude,c.longitude FROM listings l JOIN communities c ON c.id=l.community_id WHERE l.status='published' AND (l.expires_at IS NULL OR l.expires_at > datetime('now'))";
+  let sql="SELECT l.id,l.title,l.location_label,l.price,l.type,l.status,c.slug AS community_slug,c.latitude,c.longitude FROM listings l JOIN communities c ON c.id=l.community_id WHERE c.verified=1 AND l.status='published' AND (l.expires_at IS NULL OR l.expires_at > datetime('now'))";
   const args=[];if(community){sql+=" AND c.slug=?";args.push(community)}if(type){sql+=" AND l.type=?";args.push(type)}
   sql+=" ORDER BY l.created_at DESC LIMIT 50";
   try{const result=await env.DB.prepare(sql).bind(...args).all();return json({items:result.results||[]},200,allowed)}catch{return json({error:"Database unavailable"},503,allowed)}
  }
  if(req.method==="POST"&&url.pathname==="/api/listings")return json({error:"Paid publication is not yet enabled"},403,allowed);
  return json({error:"Not found"},404,allowed);
-},async scheduled(event,env,ctx){ctx.waitUntil(runVoiceSchedule(env));}};
+},async scheduled(event,env,ctx){if(env.MARKETPLACE_RELEASE_MODE==="full")ctx.waitUntil(runVoiceSchedule(env));}};

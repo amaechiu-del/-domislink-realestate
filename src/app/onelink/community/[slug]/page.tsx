@@ -4,6 +4,8 @@ import {useParams} from "next/navigation";
 type Community={slug:string;name:string;country_code?:string;state_name?:string;city_name?:string;district_name?:string;neighborhood_name?:string;latitude:number|null;longitude:number|null};
 type Listing={id:string;title:string;location_label:string;price:number;type:string;latitude:number|null;longitude:number|null};
 export default function CommunityPage(){
+ const publicOnly=process.env.NEXT_PUBLIC_MARKETPLACE_RELEASE_MODE!=="full";
+ const enquiriesEnabled=!publicOnly||process.env.NEXT_PUBLIC_MARKETPLACE_ENQUIRIES_ENABLED==="true";
  const params=useParams(),slug=String(params.slug||"");
  const [community,setCommunity]=useState<Community|null>(null),[items,setItems]=useState<Listing[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  useEffect(()=>{let active=true;(async()=>{try{
@@ -21,7 +23,7 @@ export default function CommunityPage(){
    <p>Browse published properties and local services in this verified community.</p>
    {hasMap&&<section><h2>Community map</h2><iframe title={"Map of "+community.name} src={map} loading="lazy" referrerPolicy="no-referrer" style={{width:"100%",height:340,border:"1px solid #ddd",borderRadius:14}}/><p style={{fontSize:12}}>Map © OpenStreetMap contributors. This map marks the community centre, not individual property addresses.</p></section>}
    <h2>Listings ({items.length})</h2>
-   {items.length===0?<p>No published listings here yet. <a href="/onelink/post-ad">Post the first advertisement</a>.</p>:<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:14}}>{items.map(x=><article key={x.id} style={{border:"1px solid #dfe4ee",borderRadius:14,padding:20}}><strong>{x.title}</strong><p>{x.type} · {x.location_label}</p><p>₦{x.price.toLocaleString("en-NG")}</p><a href={"/onelink/enquire?listing_id="+encodeURIComponent(x.id)}>Enquire about this listing</a> · <a target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text="+encodeURIComponent("Explore "+x.title+" in "+community.name+" on DomisLinker: "+"https://propertymarketplace.domislinker.com/onelink/community/"+community.slug)}>Share on WhatsApp</a></article>)}</div>}
+   {items.length===0?<p>No published listings here yet. {!publicOnly&&<a href="/onelink/post-ad">Post the first advertisement</a>}</p>:<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:14}}>{items.map(x=><article key={x.id} style={{border:"1px solid #dfe4ee",borderRadius:14,padding:20}}><strong>{x.title}</strong><p>{x.type} · {x.location_label}</p><p>₦{x.price.toLocaleString("en-NG")}</p>{enquiriesEnabled&&<><a href={"/onelink/enquire?listing_id="+encodeURIComponent(x.id)}>Enquire about this listing</a> · </>}<a target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text="+encodeURIComponent("Explore "+x.title+" in "+community.name+" on DomisLinker: "+"https://properties.domislink.com/onelink/community/"+community.slug)}>Share on WhatsApp</a></article>)}</div>}
   </>}
  </main>
 }

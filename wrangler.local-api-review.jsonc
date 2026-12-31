@@ -1,0 +1,17 @@
+{
+  "name": "domislink-property-api-local-review",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "MARKETPLACE_RELEASE_MODE": "public-browse",
+    "MARKETPLACE_ENQUIRIES_ENABLED": "false",
+    "APP_ORIGIN": "https://properties.domislink.com"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "property-local-fixture-only",
+    "database_id": "00000000-0000-4000-8000-000000000001"
+  }]
+}
