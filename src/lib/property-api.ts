@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 type ApiBinding = { fetch(input: Request): Promise<Response> };
-const paths=new Set(["/api/listings","/api/listings/detail","/api/me","/api/communities","/api/communities/detail","/api/enquiries","/api/enquiries/mine"]);
+const paths=new Set(["/api/listings","/api/listings/detail","/api/me","/api/communities","/api/communities/detail","/api/enquiries","/api/enquiries/mine","/api/property-workspace"]);
 export async function propertyApi(path:string,params:Record<string,string>={},init:RequestInit={}){
  if(!paths.has(path))throw Error("Invalid marketplace path");
  let bound:ApiBinding|undefined;
@@ -23,6 +23,6 @@ export async function propertyApi(path:string,params:Record<string,string>={},in
   for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);
   response=await fetch(url,options);
  }
- if(!response.headers.get("content-type")?.toLowerCase().includes("application/json"))throw Error("Marketplace API unavailable");
+ if(path==="/api/property-workspace"&&params.action==="media"){if(response.ok&&response.headers.get("content-type")!=="image/png")throw Error("Invalid photo response")}else if(!response.headers.get("content-type")?.toLowerCase().includes("application/json"))throw Error("Marketplace API unavailable");
  return response;
 }

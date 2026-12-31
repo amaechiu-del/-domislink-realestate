@@ -1,3 +1,4 @@
+import {propertyWorkspace,decorateListings} from './property-workspace.js';
 import {searchListings,getPublicListing} from "./listing-discovery.js";
 import {verifyCommunicationsPayment} from "./communications-paystack.js";
 import {communicationsBilling} from "./communications-billing.js";
@@ -23,6 +24,7 @@ const json=(data,status=200,origin="")=>new Response(JSON.stringify(data),{statu
 export default {async fetch(req,env){
  const url=new URL(req.url),origin=req.headers.get("Origin")||"",allowed=origin===env.APP_ORIGIN?origin:"";
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":allowed,"access-control-allow-methods":"GET, POST, PATCH, OPTIONS","access-control-allow-headers":"Content-Type, Authorization","vary":"Origin"}});
+ if(url.pathname==='/api/property-workspace'){if(req.method!=='GET'&&origin&&!allowed)return json({error:'Origin not allowed'},403,'');return propertyWorkspace(req,env)}
  // Public launch is fail-closed. Commercial and communications routes require a separately reviewed full release.
  if(env.MARKETPLACE_RELEASE_MODE!=="full"){
   const isRead=req.method==="GET";
@@ -112,10 +114,10 @@ export default {async fetch(req,env){
   catch{return json({error:"Invalid or expired credentials"},401,allowed)}
  }
  if(url.pathname==="/api/listings"&&req.method==="GET"){
-  const result=await searchListings(env.DB,url.searchParams);return json(result.data,result.status,allowed);
+  const result=await searchListings(env.DB,url.searchParams);if(result.status===200&&Array.isArray(result.data.items))result.data.items=await decorateListings(env,result.data.items);return json(result.data,result.status,allowed);
  }
  if(url.pathname==="/api/listings/detail"&&req.method==="GET"){
-  const result=await getPublicListing(env.DB,url.searchParams);return json(result.data,result.status,allowed);
+  const result=await getPublicListing(env.DB,url.searchParams);if(result.status===200&&result.data.listing)[result.data.listing]=await decorateListings(env,[result.data.listing],{detail:true});return json(result.data,result.status,allowed);
  }
  if(req.method==="POST"&&url.pathname==="/api/listings")return json({error:"Paid publication is not yet enabled"},403,allowed);
  return json({error:"Not found"},404,allowed);

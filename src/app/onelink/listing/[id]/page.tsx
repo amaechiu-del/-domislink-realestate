@@ -4,6 +4,7 @@ import {useParams} from "next/navigation";
 import {Listing,money,labels,loadListing,listingPath,enquiriesEnabled} from "../../../../lib/listing-ui";
 import {useSavedListings} from "../../../../lib/use-saved-listings";
 import "../../property-market.css";
+import PropertyVisual from "../../PropertyVisual";
 import BudgetPlanner from "../../BudgetPlanner";
 export default function ListingDetail(){
  const params=useParams(),id=String(params.id||""),saved=useSavedListings();
@@ -27,8 +28,9 @@ export default function ListingDetail(){
    <span className={"property-type type-"+listing.type}>{labels[listing.type]||listing.type}</span><h1 style={{margin:"6px 0",fontSize:"clamp(25px,5vw,40px)"}}>{listing.title}</h1>
    <strong className="property-price">{money(listing.price)}</strong><p className="property-location">{listing.location_label}</p><p>Community: {listing.community_name||listing.community_slug}</p>
    <p className="property-note">This property is listed in a verified community. Ownership, title, availability and physical condition are not independently certified here.</p>
-   <h2>Listing information</h2><dl><dt>Category</dt><dd>{labels[listing.type]||listing.type}</dd><dt>Advertised location</dt><dd>{listing.location_label}</dd><dt>Community</dt><dd>{listing.community_name||listing.community_slug}</dd></dl>
-   <p>Photos and inspection bookings are not available in this release.</p>
+   <h2>Listing information</h2>{listing.presentation?.description&&<p style={{whiteSpace:"pre-wrap"}}>{listing.presentation.description}</p>}<dl><dt>Category</dt><dd>{labels[listing.type]||listing.type}</dd><dt>Advertised location</dt><dd>{listing.location_label}</dd><dt>Community</dt><dd>{listing.community_name||listing.community_slug}</dd></dl>
+   <PropertyVisual key={listing.id} kind={listing.presentation?.property_kind} style={listing.presentation?.visual_style} mode={listing.presentation?.visual_mode} title={listing.title} photoSrc={listing.presentation?.photo?"/api/onelink/workspace?action=media&id="+encodeURIComponent(listing.id):undefined}/>
+   {listing.presentation?.agency&&<p><a href={"/onelink/agency/"+encodeURIComponent(listing.presentation.agency.slug)}>{listing.presentation.agency.name}</a></p>}
    <div className="property-actions"><button className="property-primary" disabled={!saved.ready} aria-pressed={saved.ids.includes(id)} onClick={()=>saved.toggle(id)}>{saved.ids.includes(id)?"★ Saved":"☆ Save property"}</button><button className="property-secondary" onClick={share}>Share property</button><a className="property-secondary" href={"/onelink/community/"+encodeURIComponent(listing.community_slug)}>View community</a></div>
    {shareStatus&&<p role="status" style={{overflowWrap:"anywhere"}}>{shareStatus}</p>}{enquiriesEnabled?<a className="property-primary" href={"/onelink/enquire?listing_id="+encodeURIComponent(id)}>Contact advertiser</a>:<p className="property-note">Private advertiser enquiries are not yet activated.</p>}
   </article>{["rent","sale"].includes(listing.type)&&<BudgetPlanner advertised={listing.price}/>}<div className="property-actions" style={{marginTop:16}}><a className="property-secondary" href="/onelink/guide">Open viewing checklist</a></div><p className="property-footer">Do not pay a deposit before independently confirming ownership, terms and the property itself.</p>

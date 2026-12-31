@@ -10,6 +10,7 @@ export async function initializeCheckout(req,env,origin){
  const listing=await env.DB.prepare("SELECT id,owner_id,type,status FROM listings WHERE id=?").bind(b.listing_id).first();
  if(!listing||listing.owner_id!==identity.subject)return respond({error:"Listing not found"},404,origin);
  if(listing.status!=="draft")return respond({error:"Listing not eligible for checkout"},409,origin);
+ if(env.PROPERTY_WORKSPACE_ENABLED==="true"){try{const details=await env.DB.prepare("SELECT visual_mode,photo_key FROM property_listing_details WHERE listing_id=?").bind(listing.id).first();if(details?.visual_mode==="own"&&!details.photo_key)return respond({error:"Upload your approved property photo before checkout"},409,origin)}catch{return respond({error:"Property presentation unavailable"},503,origin)}}
  let price;try{price=quote({type:listing.type,days:b.days??45,featured:b.featured??false})}catch(e){return respond({error:e.message},400,origin)}
  const outstanding=await env.DB.prepare("SELECT reference FROM payments WHERE listing_id=? AND status IN ('pending','success') ORDER BY created_at DESC LIMIT 1").bind(listing.id).first();
  if(outstanding)return respond({error:"Existing payment requires verification or reconciliation",reference:outstanding.reference,recovery:"/api/payments/status",retry_allowed:false},409,origin);

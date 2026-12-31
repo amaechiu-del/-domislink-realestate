@@ -17,7 +17,8 @@
     "VOICE_CRON_ENABLED": "false",
     "VOICE_CRON_BATCH_SIZE": "3",
     "MARKETPLACE_SSO_ENABLED": "true",
-    "PROPERTY_PRIVATE_ECOSYSTEM_ENABLED": "false"
+    "PROPERTY_PRIVATE_ECOSYSTEM_ENABLED": "false",
+    "PROPERTY_WORKSPACE_ENABLED": "false"
   },
   "triggers": {
     "crons": [
