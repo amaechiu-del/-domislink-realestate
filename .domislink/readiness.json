@@ -1,0 +1,17 @@
+{
+  "ready": false,
+  "errors": [
+    "Integration not verified: identity",
+    "Integration not verified: pwa",
+    "Integration not verified: registry",
+    "Integration not verified: branding",
+    "Integration not verified: audit",
+    "Integration not verified: deployment",
+    "Integration not verified: payments",
+    "Integration not verified: messaging",
+    "Integration not verified: whatsapp",
+    "Integration not verified: advertising",
+    "Integration not verified: analytics",
+    "Integration not verified: ai"
+  ]
+}

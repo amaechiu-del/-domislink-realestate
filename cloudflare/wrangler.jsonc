@@ -15,7 +15,8 @@
     "MARKETPLACE_RELEASE_MODE": "public-browse",
     "MARKETPLACE_ENQUIRIES_ENABLED": "false",
     "VOICE_CRON_ENABLED": "false",
-    "VOICE_CRON_BATCH_SIZE": "3"
+    "VOICE_CRON_BATCH_SIZE": "3",
+    "MARKETPLACE_SSO_ENABLED": "true"
   },
   "triggers": {
     "crons": [

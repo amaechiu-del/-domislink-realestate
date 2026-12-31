@@ -48,5 +48,9 @@ try{
  const payment=await request("/api/onelink/payments/initialize",{method:"POST",headers:{origin:vars.APP_ORIGIN}});assert.equal(payment.status,403);
  const login=await request("/api/onelink/login");assert.equal(login.status,503);
  if(process.env.PROPERTY_BROWSER_REVIEW==="true"){const {browserReview}=await import("./property-browser-review.mjs");await browserReview(request)}
- console.log("PASS: compiled Cloudflare frontend → private API Worker → isolated real D1; 18 route checks plus PWA asset checks.");
+ for(const path of ["/login","/register"]){const entry=await request(path);assert.ok([301,302,307,308].includes(entry.status));assert.equal(new URL(entry.headers.get("location")).origin,"https://sso.domislink.com")}
+ const nullAd=await request("/api/onelink/advertisement");assert.deepEqual(await nullAd.json(),{ad:null});
+ const session=await request("/api/onelink/session");assert.deepEqual(await session.json(),{enabled:false,authenticated:false});
+ const {ssoRuntimeReview}=await import("./property-sso-runtime-review.mjs");await ssoRuntimeReview(dir);
+ console.log("PASS: compiled Cloudflare frontend → private API Worker → isolated real D1; 22 route checks plus PWA asset checks.");
 }finally{await mf?.dispose();rmSync(dir,{recursive:true,force:true})}

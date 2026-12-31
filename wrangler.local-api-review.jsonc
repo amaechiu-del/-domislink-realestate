@@ -7,11 +7,15 @@
   "vars": {
     "MARKETPLACE_RELEASE_MODE": "public-browse",
     "MARKETPLACE_ENQUIRIES_ENABLED": "false",
-    "APP_ORIGIN": "https://properties.domislink.com"
+    "APP_ORIGIN": "https://properties.domislink.com",
+    "MARKETPLACE_SSO_ENABLED": "true",
+    "ONELINK_ISSUER": "https://sso.domislink.com"
   },
-  "d1_databases": [{
-    "binding": "DB",
-    "database_name": "property-local-fixture-only",
-    "database_id": "00000000-0000-4000-8000-000000000001"
-  }]
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "property-local-fixture-only",
+      "database_id": "00000000-0000-4000-8000-000000000001"
+    }
+  ]
 }

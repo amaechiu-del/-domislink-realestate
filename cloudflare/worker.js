@@ -26,7 +26,7 @@ export default {async fetch(req,env){
  // Public launch is fail-closed. Commercial and communications routes require a separately reviewed full release.
  if(env.MARKETPLACE_RELEASE_MODE!=="full"){
   const isRead=req.method==="GET";
-  const allowedPublic=isRead&&publicReads.has(url.pathname);
+  const allowedPublic=isRead&&(publicReads.has(url.pathname)||(env.MARKETPLACE_SSO_ENABLED==="true"&&["/api/me","/api/auth/readiness"].includes(url.pathname)));
   const allowedEnquiry=env.MARKETPLACE_ENQUIRIES_ENABLED==="true"&&((isRead&&enquiryReads.has(url.pathname))||(req.method==="POST"&&url.pathname==="/api/enquiries"));
   if(!allowedPublic&&!allowedEnquiry)return json({error:"This service is not enabled for the public marketplace release"},403,allowed);
  }

@@ -7,13 +7,13 @@ export async function submitEnquiry(req,env){
  const id=String(body?.listing_id||""),name=String(body?.name||"").trim(),email=String(body?.email||"").trim(),message=String(body?.message||"").trim();
  if(!/^[0-9a-f-]{36}$/i.test(id)||name.length<2||name.length>100||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||message.length<10||message.length>2000)return reply({error:"Invalid enquiry details"},400);
  if(body.website)return reply({received:true},202);
+ if(user.claims?.email_verified!==true||typeof user.claims.email!=="string"||user.claims.email.toLowerCase()!==email.toLowerCase())return reply({error:"Use the verified email from your OneLink account"},422);
  try{
   const listing=await env.DB.prepare("SELECT l.id,l.owner_id FROM listings l JOIN communities c ON c.id=l.community_id WHERE c.verified=1 AND l.id=? AND l.status='published' AND (l.expires_at IS NULL OR datetime(l.expires_at)>datetime('now'))").bind(id).first();
   if(!listing)return reply({error:"Listing not available"},404);
   if(listing.owner_id===user.subject)return reply({error:"Cannot enquire about your own listing"},409);
-  const recent=await env.DB.prepare("SELECT COUNT(*) AS n FROM listing_enquiries WHERE sender_subject=? AND created_at>datetime('now','-1 hour')").bind(user.subject).first();
-  if(Number(recent?.n||0)>=3)return reply({error:"Enquiry limit reached. Try again later."},429);
-  await env.DB.prepare("INSERT INTO listing_enquiries(id,listing_id,sender_subject,sender_name,sender_email,message) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),id,user.subject,name,email.toLowerCase(),message).run();
+  const result=await env.DB.prepare("INSERT INTO listing_enquiries(id,listing_id,sender_subject,sender_name,sender_email,message) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM listing_enquiries WHERE sender_subject=? AND created_at>datetime('now','-1 hour'))<3 AND EXISTS(SELECT 1 FROM listings l JOIN communities c ON c.id=l.community_id WHERE l.id=? AND l.owner_id<>? AND l.status='published' AND c.verified=1 AND (l.expires_at IS NULL OR datetime(l.expires_at)>datetime('now')))").bind(crypto.randomUUID(),id,user.subject,name,user.claims.email.toLowerCase(),message,user.subject,id,user.subject).run();
+  if(!result.meta?.changes)return reply({error:"Enquiry limit reached or listing no longer available"},429);
   return reply({received:true},201);
  }catch{return reply({error:"Enquiries temporarily unavailable"},503)}
 }

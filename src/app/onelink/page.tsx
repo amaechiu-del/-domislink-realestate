@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import ListingCard from "./ListingCard";
+import {CentralAccount,CentralAdvertisement} from "./CentralEcosystem";
 import {Listing,publicOnly,enquiriesEnabled} from "../../lib/listing-ui";
 import {useSavedListings} from "../../lib/use-saved-listings";
 import "./property-market.css";
@@ -42,9 +43,9 @@ export default function OneLinkMarketplace(){
   try{const data=await getPage(filters,cursor,controller.signal);if(!controller.signal.aborted&&gen===generation.current){setItems(prev=>[...new Map([...prev,...data.items].map(x=>[x.id,x])).values()]);setCursor(data.cursor)}}catch(e){if(!controller.signal.aborted&&gen===generation.current)setMoreError(e instanceof Error?e.message:"Could not load more")}finally{if(gen===generation.current&&!controller.signal.aborted)setLoadingMore(false)}
  }
  return <main className="property-shell">
-  <header className="property-header"><strong>DomisLink Property</strong><nav className="property-nav" aria-label="Marketplace"><a href="https://domislink.com/#discover">All apps</a><a href="/onelink/saved">Saved ({saved.ids.length})</a>{!publicOnly&&<><a href="/onelink/post-ad">Post an ad</a><a href="/onelink/my-ads">My ads</a></>}{enquiriesEnabled&&<><a href="/onelink/enquiries">Enquiries</a><a href="/api/onelink/login">Sign in</a></>}</nav></header>
+  <header className="property-header"><strong>DomisLink Property</strong><nav className="property-nav" aria-label="Marketplace"><a href="https://domislink.com/#discover">All apps</a><a href="/onelink/saved">Saved ({saved.ids.length})</a>{!publicOnly&&<><a href="/onelink/post-ad">Post an ad</a><a href="/onelink/my-ads">My ads</a></>}{enquiriesEnabled&&<><a href="/onelink/enquiries">Enquiries</a></>}<CentralAccount/></nav></header>
   <section className="property-hero"><div className="property-hero-inner"><p className="property-eyebrow">GLOBAL COMMUNITIES · PROPERTY · LOCAL SERVICES</p><h1>Find your next place. Discover your community.</h1><p>Browse homes, rentals, local professionals and tenant requests from verified communities.</p></div></section>
-  <section className="property-content">
+  <section className="property-content"><CentralAdvertisement/>
    <div className="property-categories" aria-label="Listing categories">{categories.map(([type,label])=><button className="property-tab" key={type} type="button" aria-pressed={filters.type===type} onClick={()=>category(type)}>{label}</button>)}</div>
    <form className="property-filter" onSubmit={apply} style={{marginTop:14}}>
     <label className="property-field">Search properties<input type="search" maxLength={100} placeholder="Apartment, Lagos, electrician…" value={draft.q} onChange={e=>update("q",e.target.value)}/></label>
@@ -65,7 +66,7 @@ export default function OneLinkMarketplace(){
     <p role="status">Showing {items.length} {items.length===1?"listing":"listings"}</p><div className="property-cards">{items.map(x=><ListingCard key={x.id} listing={x} ready={saved.ready} saved={saved.ids.includes(x.id)} toggle={()=>saved.toggle(x.id)}/>)}</div>
     {moreError&&<p className="property-error" role="alert">{moreError}</p>}{cursor&&<div style={{marginTop:20}}><button className="property-primary" disabled={loadingMore} onClick={loadMore}>{loadingMore?"Loading…":"Load more listings"}</button></div>}
    </>}
-   <footer className="property-footer">Owned and operated by DomisLink International Services Ltd. Community verification is not a guarantee of property ownership, title or condition.</footer>
+   <footer className="property-footer">Owned and operated by DomisLink International Services Ltd. <a href="https://studio.domislink.com/">DomisLink AI Studio</a> · <a href="https://domislink.com/#discover">Explore apps</a>. Community verification is not a guarantee of property ownership, title or condition.</footer>
   </section>
  </main>
 }

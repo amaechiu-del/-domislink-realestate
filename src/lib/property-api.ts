@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 type ApiBinding = { fetch(input: Request): Promise<Response> };
-const paths=new Set(["/api/listings","/api/listings/detail","/api/communities","/api/communities/detail","/api/enquiries","/api/enquiries/mine"]);
+const paths=new Set(["/api/listings","/api/listings/detail","/api/me","/api/communities","/api/communities/detail","/api/enquiries","/api/enquiries/mine"]);
 export async function propertyApi(path:string,params:Record<string,string>={},init:RequestInit={}){
  if(!paths.has(path))throw Error("Invalid marketplace path");
  let bound:ApiBinding|undefined;

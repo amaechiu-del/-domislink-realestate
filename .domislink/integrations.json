@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "application": {
+    "id": "domislink-property",
+    "repository": "amaechiu-del/-domislink-realestate",
+    "origin": "https://properties.domislink.com"
+  },
+  "integrations": [
+    {
+      "key": "identity",
+      "required": true,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "pwa",
+      "required": true,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "registry",
+      "required": true,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "branding",
+      "required": true,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "audit",
+      "required": true,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "deployment",
+      "required": true,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "payments",
+      "required": false,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "messaging",
+      "required": false,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "whatsapp",
+      "required": false,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "advertising",
+      "required": false,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "analytics",
+      "required": false,
+      "enabled": true,
+      "state": "unverified"
+    },
+    {
+      "key": "ai",
+      "required": false,
+      "enabled": true,
+      "state": "unverified"
+    }
+  ]
+}
