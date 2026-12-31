@@ -1,6 +1,6 @@
 {
   "name": "domislinker-marketplace-api",
-  "main": "worker.js",
+  "main": "worker-entry.js",
   "compatibility_date": "2026-11-01",
   "d1_databases": [
     {
@@ -16,7 +16,8 @@
     "MARKETPLACE_ENQUIRIES_ENABLED": "false",
     "VOICE_CRON_ENABLED": "false",
     "VOICE_CRON_BATCH_SIZE": "3",
-    "MARKETPLACE_SSO_ENABLED": "true"
+    "MARKETPLACE_SSO_ENABLED": "true",
+    "PROPERTY_PRIVATE_ECOSYSTEM_ENABLED": "false"
   },
   "triggers": {
     "crons": [

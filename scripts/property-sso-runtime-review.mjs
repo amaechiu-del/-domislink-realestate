@@ -27,7 +27,7 @@ export async function ssoRuntimeReview(dir){
  const vars={MARKETPLACE_RELEASE_MODE:"public-browse",MARKETPLACE_ENQUIRIES_ENABLED:"false",MARKETPLACE_SSO_ENABLED:"true",ONELINK_CLIENT_ID:client,ONELINK_AUDIENCE:client,ONELINK_SESSION_KEY:"11".repeat(32),APP_ORIGIN:origin,ONELINK_ISSUER:issuer};
  const mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,workers:[
   {name:"frontend",modules:true,script:readFileSync(join(dir,"front","worker.js"),"utf8"),compatibilityDate:"2026-12-01",compatibilityFlags:["nodejs_compat"],bindings:vars,serviceBindings:{MARKETPLACE_API:"api",SSO:sso,ASSETS:async()=>new Response(null,{status:404})}},
-  {name:"api",modules:true,script:readFileSync(join(dir,"api","worker.js"),"utf8"),compatibilityDate:"2026-12-01",bindings:vars,serviceBindings:{SSO:sso}},
+  {name:"api",modules:true,script:readFileSync(join(dir,"api","worker-entry.js"),"utf8"),compatibilityDate:"2026-12-01",bindings:vars,serviceBindings:{SSO:sso}},
   {name:"driver",modules:true,compatibilityDate:"2026-12-01",script:`export default {async fetch(req,env){const url=new URL(req.url),path=url.searchParams.get("path");if(!path?.startsWith("/api/onelink/"))return new Response(null,{status:400});const headers=new Headers();for(const [from,to] of [["x-review-cookie","cookie"],["x-review-origin","origin"]]){const v=req.headers.get(from);if(v)headers.set(to,v)}return env.FRONT.fetch(new Request("https://properties.domislink.com"+path,{method:req.headers.get("x-review-method")||"GET",headers,redirect:"manual"}))}}`,serviceBindings:{FRONT:"frontend"}}
  ]}));
  try{

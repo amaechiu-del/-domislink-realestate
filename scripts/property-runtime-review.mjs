@@ -16,7 +16,7 @@ try{
  const vars={MARKETPLACE_RELEASE_MODE:"public-browse",MARKETPLACE_ENQUIRIES_ENABLED:"false",APP_ORIGIN:"https://properties.domislink.com",ONELINK_ISSUER:"https://sso.domislink.com"};
  mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,workers:[
  {name:"frontend",modules:true,script:readFileSync(join(dir,"front","worker.js"),"utf8"),compatibilityDate:"2026-12-01",compatibilityFlags:["nodejs_compat"],bindings:vars,serviceBindings:{MARKETPLACE_API:"api",ASSETS:async()=>new Response(null,{status:404})}},
- {name:"api",modules:true,script:readFileSync(join(dir,"api","worker.js"),"utf8"),compatibilityDate:"2026-12-01",bindings:vars,d1Databases:{DB:"property-local-fixture-only"}}
+ {name:"api",modules:true,script:readFileSync(join(dir,"api","worker-entry.js"),"utf8"),compatibilityDate:"2026-12-01",bindings:vars,d1Databases:{DB:"property-local-fixture-only"}}
  ]}));
  const db=await mf.getD1Database("DB","api");
  for(const filename of ["cloudflare/schema.sql","cloudflare/migrations/0007_community_discovery_enquiries.sql"]){
@@ -52,5 +52,6 @@ try{
  const nullAd=await request("/api/onelink/advertisement");assert.deepEqual(await nullAd.json(),{ad:null});
  const session=await request("/api/onelink/session");assert.deepEqual(await session.json(),{enabled:false,authenticated:false});
  const {ssoRuntimeReview}=await import("./property-sso-runtime-review.mjs");await ssoRuntimeReview(dir);
+ const {centralRuntimeReview}=await import("./property-central-runtime-review.mjs");await centralRuntimeReview(dir);
  console.log("PASS: compiled Cloudflare frontend → private API Worker → isolated real D1; 22 route checks plus PWA asset checks.");
 }finally{await mf?.dispose();rmSync(dir,{recursive:true,force:true})}
