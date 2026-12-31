@@ -24,19 +24,29 @@ try{
   for(const line of sql.split(";").map(s=>s.trim()).filter(Boolean))await db.prepare(line).run();
  }
  await db.prepare("INSERT INTO communities(id,place_id,name,slug,verified) VALUES('verified','fixture1','Synthetic community','verified',1),('hidden','fixture2','Hidden community','hidden',0)").run();
- await db.prepare("INSERT INTO listings(id,owner_id,community_id,title,location_label,price,type,status) VALUES('visible','private-owner','verified','Synthetic listing','Test area',100,'rent','published'),('hidden','private-owner','hidden','Hidden listing','Test area',100,'rent','published')").run();
+ await db.prepare("INSERT INTO listings(id,owner_id,community_id,title,location_label,price,type,status) VALUES('visible','private-owner','verified','Synthetic listing','Test area',100,'rent','published'),('second','private-owner','verified','Synthetic office','Test area',300,'sale','published'),('hidden','private-owner','hidden','Hidden listing','Test area',100,'rent','published')").run();
  const request=(path,init)=>mf.dispatchFetch("https://properties.domislink.com"+path,{redirect:"manual",...init});
  const root=await request("/");assert.ok([301,302,307,308].includes(root.status));assert.ok(root.headers.get("location")?.includes("/onelink"));
  const home=await request("/onelink");assert.equal(home.status,200);const html=await home.text();assert.match(html,/Find your next place/);assert.match(html,/manifest.webmanifest/);
  assert.equal(JSON.parse(readFileSync(".open-next/assets/manifest.webmanifest","utf8")).display,"standalone");
  for(const file of ["property-192.png","property-512.png","property-offline.html","property-sw.js"])assert.ok(readFileSync(".open-next/assets/"+file).length>0);
- const direct=await (await mf.getWorker("api")).fetch("https://properties.domislink.com/api/listings");assert.equal(direct.status,200,await direct.clone().text());
- const list=await request("/api/onelink/public-listings");assert.equal(list.status,200,await list.clone().text());const data=await list.json();assert.deepEqual(data.items.map(x=>x.id),["visible"]);assert.equal("owner_id" in data.items[0],false);
+ const apiWorker=await mf.getWorker("api");const ready=await apiWorker.fetch("https://properties.domislink.com/api/public-ready");assert.equal(ready.status,200);assert.equal((await ready.json()).ready,true);
+ const direct=await apiWorker.fetch("https://properties.domislink.com/api/listings");assert.equal(direct.status,200,await direct.clone().text());
+ const list=await request("/api/onelink/public-listings");assert.equal(list.status,200,await list.clone().text());const data=await list.json();assert.deepEqual(data.items.map(x=>x.id),["visible","second"]);assert.equal("owner_id" in data.items[0],false);
  const hidden=await request("/api/onelink/public-listings?community=hidden");assert.deepEqual((await hidden.json()).items,[]);
+ const search=await request("/api/onelink/public-listings?q=office&type=sale&min_price=300&max_price=300");assert.equal(search.status,200);assert.deepEqual((await search.json()).items.map(x=>x.id),["second"]);
+ const first=await (await request("/api/onelink/public-listings?sort=price-asc&limit=1")).json();assert.deepEqual(first.items.map(x=>x.id),["visible"]);assert.ok(first.next_cursor);
+ const second=await (await request("/api/onelink/public-listings?sort=price-asc&limit=1&cursor="+encodeURIComponent(first.next_cursor))).json();assert.deepEqual(second.items.map(x=>x.id),["second"]);assert.equal(second.next_cursor,null);
+ assert.equal((await request("/api/onelink/public-listings?q=other&sort=price-asc&cursor="+encodeURIComponent(first.next_cursor))).status,400);
+ const detail=await request("/api/onelink/listing-detail?id=visible");assert.equal(detail.status,200);assert.equal((await detail.json()).listing.title,"Synthetic listing");
+ assert.equal((await request("/api/onelink/listing-detail?id=hidden")).status,404);
+ assert.equal((await request("/onelink/listing/visible")).status,200);
+ const saved=await request("/onelink/saved");assert.equal(saved.status,200);assert.match(await saved.text(),/Saved properties/);
  const communities=await request("/api/onelink/communities");assert.equal(communities.status,200);assert.deepEqual((await communities.json()).items.map(x=>x.slug),["verified"]);
  const enquiry=await request("/api/onelink/enquiries");assert.equal(enquiry.status,503);
  const posted=await request("/api/onelink/enquiries",{method:"POST",headers:{origin:vars.APP_ORIGIN}});assert.ok([403,503].includes(posted.status));
  const payment=await request("/api/onelink/payments/initialize",{method:"POST",headers:{origin:vars.APP_ORIGIN}});assert.equal(payment.status,403);
  const login=await request("/api/onelink/login");assert.equal(login.status,503);
- console.log("PASS: compiled Cloudflare frontend → private API Worker → isolated real D1; 9 route checks plus PWA asset checks.");
+ if(process.env.PROPERTY_BROWSER_REVIEW==="true"){const {browserReview}=await import("./property-browser-review.mjs");await browserReview(request)}
+ console.log("PASS: compiled Cloudflare frontend → private API Worker → isolated real D1; 18 route checks plus PWA asset checks.");
 }finally{await mf?.dispose();rmSync(dir,{recursive:true,force:true})}
