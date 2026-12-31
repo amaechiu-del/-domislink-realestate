@@ -4,6 +4,7 @@ import {useParams} from "next/navigation";
 import {Listing,money,labels,loadListing,listingPath,enquiriesEnabled} from "../../../../lib/listing-ui";
 import {useSavedListings} from "../../../../lib/use-saved-listings";
 import "../../property-market.css";
+import BudgetPlanner from "../../BudgetPlanner";
 export default function ListingDetail(){
  const params=useParams(),id=String(params.id||""),saved=useSavedListings();
  const [listing,setListing]=useState<Listing|null>(null),[state,setState]=useState<"loading"|"ready"|"missing"|"error">("loading"),[retry,setRetry]=useState(0),[shareStatus,setShareStatus]=useState("");
@@ -30,7 +31,7 @@ export default function ListingDetail(){
    <p>Photos and inspection bookings are not available in this release.</p>
    <div className="property-actions"><button className="property-primary" disabled={!saved.ready} aria-pressed={saved.ids.includes(id)} onClick={()=>saved.toggle(id)}>{saved.ids.includes(id)?"★ Saved":"☆ Save property"}</button><button className="property-secondary" onClick={share}>Share property</button><a className="property-secondary" href={"/onelink/community/"+encodeURIComponent(listing.community_slug)}>View community</a></div>
    {shareStatus&&<p role="status" style={{overflowWrap:"anywhere"}}>{shareStatus}</p>}{enquiriesEnabled?<a className="property-primary" href={"/onelink/enquire?listing_id="+encodeURIComponent(id)}>Contact advertiser</a>:<p className="property-note">Private advertiser enquiries are not yet activated.</p>}
-  </article><p className="property-footer">Do not pay a deposit before independently confirming ownership, terms and the property itself.</p>
+  </article>{["rent","sale"].includes(listing.type)&&<BudgetPlanner advertised={listing.price}/>}<p className="property-footer">Do not pay a deposit before independently confirming ownership, terms and the property itself.</p>
  </>}
  </section></main>
 }

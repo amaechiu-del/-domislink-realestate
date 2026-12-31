@@ -1,7 +1,9 @@
 "use client";
 import {useEffect,useState} from "react";
 import ListingCard from "../ListingCard";
-import {Listing,loadListing,labels,money} from "../../../lib/listing-ui";
+import ComparisonTable from "../ComparisonTable";
+import {comparisonPath} from "../../../lib/property-planning.mjs";
+import {Listing,loadListing} from "../../../lib/listing-ui";
 import {useSavedListings} from "../../../lib/use-saved-listings";
 import "../property-market.css";
 type Result={id:string;listing:Listing|null;error:boolean};
@@ -18,7 +20,7 @@ export default function SavedProperties(){
  {!saved.ready||loading?<p role="status">Checking saved listings…</p>:saved.ids.length===0?<div className="property-empty"><p>No saved properties yet.</p><a href="/onelink" className="property-primary">Explore properties</a></div>:<>
  <div className="property-actions"><p>{saved.ids.length} saved</p><button className="property-secondary" onClick={()=>setRetry(x=>x+1)}>Refresh availability</button></div>
  <p>Choose up to three available saved listings on this page to compare advertised prices, categories and locations.</p>
- {selected.length>1&&<div role="region" aria-label="Property comparison" tabIndex={0} style={{overflowX:"auto",background:"white",padding:12,borderRadius:14,marginBottom:16}}><table style={{borderCollapse:"collapse",minWidth:Math.max(330,selected.length*145)}}><caption style={{fontWeight:700,textAlign:"left",marginBottom:10}}>Compare {selected.length} properties</caption><thead><tr><th scope="col">Field</th>{selected.map(x=><th scope="col" key={x.id} style={{padding:8,textAlign:"left"}}>{x.title}</th>)}</tr></thead><tbody>{[["Advertised price",(x:Listing)=>money(x.price)],["Category",(x:Listing)=>labels[x.type]||x.type],["Location",(x:Listing)=>x.location_label],["Community",(x:Listing)=>x.community_name||x.community_slug]].map(([name,fn])=><tr key={String(name)}><th scope="row" style={{padding:8,textAlign:"left"}}>{String(name)}</th>{selected.map((x)=><td key={x.id} style={{padding:8,borderTop:"1px solid #e3e7ee"}}>{(fn as (x:Listing)=>string)(x)}</td>)}</tr>)}</tbody></table><p className="property-note">Advertised amounts may represent different categories or rental periods. Confirm terms with the advertiser before making comparisons.</p></div>}
+ {selected.length>1&&<><ComparisonTable listings={selected}/><div className="property-actions" style={{marginBottom:16}}><a className="property-primary" href={comparisonPath(selected.map(x=>x.id))}>Open shareable comparison</a></div></>}
  <div className="property-cards">{rows.map(r=>r.listing?<div key={r.id}><ListingCard listing={r.listing} saved ready={saved.ready} toggle={()=>saved.toggle(r.id)}/><label style={{display:"flex",gap:8,alignItems:"center",minHeight:44,padding:"0 8px"}}><input type="checkbox" checked={compare.includes(r.id)} disabled={!compare.includes(r.id)&&selected.length>=3} onChange={e=>setCompare(v=>e.target.checked?[...v,r.id].slice(0,3):v.filter(id=>id!==r.id))}/>Compare {r.listing.title}</label></div>:<article className="property-card" key={r.id}><strong>{r.error?"Could not check this property":"Property is no longer public"}</strong><p>{r.error?"Try refreshing when service is restored.":"The listing may have expired or been withdrawn."}</p><button className="property-secondary" onClick={()=>saved.toggle(r.id)}>Remove from shortlist</button></article>)}</div>
  {last>0&&<div className="property-actions" style={{marginTop:18}}><button className="property-secondary" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><span>Page {current+1} of {last+1}</span><button className="property-secondary" disabled={current===last} onClick={()=>setPage(current+1)}>Next</button></div>}
  </>}
