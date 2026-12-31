@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: node --test cloudflare/*.test.mjs scripts/public-entrypoints.test.mjs scripts/property-activation-check.test.mjs scripts/property-pwa-central.test.mjs scripts/property-central-operations.test.mjs scripts/property-search.test.mjs scripts/property-planning.test.mjs scripts/property-guide.test.mjs
+      - run: node --test cloudflare/*.test.mjs scripts/public-entrypoints.test.mjs scripts/property-activation-check.test.mjs scripts/property-pwa-central.test.mjs scripts/property-central-operations.test.mjs scripts/property-search.test.mjs scripts/property-planning.test.mjs scripts/property-guide.test.mjs scripts/property-city.test.mjs
       - run: npm run build:cloudflare-review
       - name: Test compiled frontend and private D1 Worker locally
         run: npm run test:cloudflare-review

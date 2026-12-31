@@ -13,9 +13,9 @@ try{
   const result=spawnSync(process.execPath,["node_modules/wrangler/bin/wrangler.js","deploy","--dry-run","--config",config,"--outdir",join(dir,out)],{stdio:"inherit"});
   assert.equal(result.status,0,"Dry-run failed");
  }
- const vars={MARKETPLACE_RELEASE_MODE:"public-browse",MARKETPLACE_ENQUIRIES_ENABLED:"false",APP_ORIGIN:"https://properties.domislink.com",ONELINK_ISSUER:"https://sso.domislink.com"};
+ const vars={MARKETPLACE_RELEASE_MODE:"public-browse",MARKETPLACE_ENQUIRIES_ENABLED:"false",APP_ORIGIN:"https://properties.domislink.com",ONELINK_ISSUER:"https://sso.domislink.com",PROPERTY_CITY_DISCOVERY_ENABLED:"true"};
  mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,workers:[
- {name:"frontend",modules:true,script:readFileSync(join(dir,"front","worker.js"),"utf8"),compatibilityDate:"2026-12-01",compatibilityFlags:["nodejs_compat"],bindings:vars,serviceBindings:{MARKETPLACE_API:"api",ASSETS:async()=>new Response(null,{status:404})}},
+ {name:"frontend",modules:true,script:readFileSync(join(dir,"front","worker.js"),"utf8"),compatibilityDate:"2026-12-01",compatibilityFlags:["nodejs_compat"],bindings:vars,serviceBindings:{MARKETPLACE_API:"api",ASSETS:async()=>new Response(null,{status:404}),CITY:async request=>{const u=new URL(request.url);assert.equal(u.pathname,"/api/discover");assert.equal(u.searchParams.get("country"),"NG");assert.equal(u.searchParams.get("city"),"Lagos");assert.equal(request.headers.get("authorization"),null);return Response.json({items:[{id:"33333333-3333-4333-8333-333333333333",name:"Fictional Digital Community",type:"Residential",countryCode:"NG",cityName:"Lagos",owner:"PRIVATE"}]})}}},
  {name:"api",modules:true,script:readFileSync(join(dir,"api","worker-entry.js"),"utf8"),compatibilityDate:"2026-12-01",bindings:vars,d1Databases:{DB:"property-local-fixture-only"}}
  ]}));
  const db=await mf.getD1Database("DB","api");
@@ -24,6 +24,7 @@ try{
   for(const line of sql.split(";").map(s=>s.trim()).filter(Boolean))await db.prepare(line).run();
  }
  await db.prepare("INSERT INTO communities(id,place_id,name,slug,verified) VALUES('verified','fixture1','Synthetic community','verified',1),('hidden','fixture2','Hidden community','hidden',0)").run();
+ await db.prepare("UPDATE communities SET country_code='NG',city_name='Lagos' WHERE id='verified'").run();
  await db.prepare("INSERT INTO listings(id,owner_id,community_id,title,location_label,price,type,status) VALUES('visible','private-owner','verified','Synthetic listing','Test area',100,'rent','published'),('second','private-owner','verified','Synthetic office','Test area',300,'sale','published'),('hidden','private-owner','hidden','Hidden listing','Test area',100,'rent','published')").run();
  const request=(path,init)=>mf.dispatchFetch("https://properties.domislink.com"+path,{redirect:"manual",...init});
  const root=await request("/");assert.ok([301,302,307,308].includes(root.status));assert.ok(root.headers.get("location")?.includes("/onelink"));
@@ -42,6 +43,9 @@ try{
  assert.equal((await request("/api/onelink/listing-detail?id=hidden")).status,404);
  assert.equal((await request("/onelink/listing/visible")).status,200);
  const saved=await request("/onelink/saved");assert.equal(saved.status,200);assert.match(await saved.text(),/Saved properties/);
+ const city=await request("/api/onelink/city-discovery?slug=verified");assert.equal(city.status,200,await city.clone().text());assert.deepEqual((await city.json()).items,[{id:"33333333-3333-4333-8333-333333333333",name:"Fictional Digital Community",type:"Residential"}]);
+ assert.equal((await request("/api/onelink/city-discovery?slug=hidden")).status,404);
+ assert.equal((await request("/api/onelink/city-discovery?slug=verified&city=other")).status,400);
  const communities=await request("/api/onelink/communities");assert.equal(communities.status,200);assert.deepEqual((await communities.json()).items.map(x=>x.slug),["verified"]);
  const enquiry=await request("/api/onelink/enquiries");assert.equal(enquiry.status,503);
  const posted=await request("/api/onelink/enquiries",{method:"POST",headers:{origin:vars.APP_ORIGIN}});assert.ok([403,503].includes(posted.status));

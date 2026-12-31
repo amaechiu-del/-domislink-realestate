@@ -18,7 +18,8 @@
     "APP_ORIGIN": "https://properties.domislink.com",
     "ONELINK_ISSUER": "https://sso.domislink.com",
     "MARKETPLACE_SSO_ENABLED": "true",
-    "PROPERTY_ADSTUDIO_ENABLED": "true"
+    "PROPERTY_ADSTUDIO_ENABLED": "true",
+    "PROPERTY_CITY_DISCOVERY_ENABLED": "false"
   },
   "services": [
     {
