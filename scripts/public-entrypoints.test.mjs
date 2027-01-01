@@ -14,3 +14,11 @@ test("legacy posting opens the existing draft flow instead of inline demo checko
   assert.doesNotMatch(entry, /PaystackPop|pk_test_|pk_live_|js\.paystack/);
   assert.match(source("src/app/onelink/post-ad/page.tsx"), /\/api\/onelink\/drafts/);
 });
+
+test("public fee estimator uses same-origin endpoint, no direct provider or browser API origin",()=>{
+ const pricing=source("src/app/onelink/pricing/page.tsx");
+ assert.match(pricing,/fetch\("\/api\/onelink\/pricing"/);
+ assert.match(pricing,/checkout_enabled!==false/);
+ assert.match(pricing,/provisional estimates/);
+ assert.doesNotMatch(pricing,/NEXT_PUBLIC_DOMISLINKER_API_URL|PaystackPop|pay\.domislink\.com/);
+});

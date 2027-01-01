@@ -55,6 +55,14 @@ try{
  const communities=await request("/api/onelink/communities");assert.equal(communities.status,200);assert.deepEqual((await communities.json()).items.map(x=>x.slug),["verified"]);
  const enquiry=await request("/api/onelink/enquiries");assert.equal(enquiry.status,503);
  const posted=await request("/api/onelink/enquiries",{method:"POST",headers:{origin:vars.APP_ORIGIN}});assert.ok([403,503].includes(posted.status));
+ const pricingPage=await request("/onelink/pricing");assert.equal(pricingPage.status,200);assert.match(await pricingPage.text(),/provisional estimates/);
+ const quoteBody=JSON.stringify({type:"service",days:90,featured:true});
+ const estimate=await request("/api/onelink/pricing",{method:"POST",headers:{origin:vars.APP_ORIGIN,"content-type":"application/json"},body:quoteBody});
+ assert.equal(estimate.status,200,await estimate.clone().text());assert.deepEqual(await estimate.json(),{quote:{currency:"NGN",type:"service",days:90,featured:true,base_kobo:600000,boost_kobo:120000,total_kobo:720000},status:"estimate_only",checkout_enabled:false,provisional:true});
+ assert.match(estimate.headers.get("cache-control")||"",/no-store/);
+ assert.equal((await request("/api/onelink/pricing",{method:"POST",headers:{origin:"https://foreign.example","content-type":"application/json"},body:quoteBody})).status,403);
+ assert.equal((await request("/api/onelink/pricing",{method:"POST",headers:{origin:vars.APP_ORIGIN,"content-type":"application/json"},body:JSON.stringify({type:"service",days:1})})).status,400);
+ console.log("PASS: compiled public fee estimate uses private API binding, exact origin, no charges or publication.");
  const payment=await request("/api/onelink/payments/initialize",{method:"POST",headers:{origin:vars.APP_ORIGIN}});assert.equal(payment.status,403);
  const login=await request("/api/onelink/login");assert.equal(login.status,503);
  const directory=await request("/api/onelink/business-directory?q=Fixture&country=NG");assert.deepEqual((await directory.json()).items,[{path:"/ng/lagos/lagos/remote/fixture",name:"Fictional Registered Repairs",industry:"Repairs",verified:false}]);
@@ -75,5 +83,5 @@ try{
  const session=await request("/api/onelink/session");assert.deepEqual(await session.json(),{enabled:false,authenticated:false});
  const {ssoRuntimeReview}=await import("./property-sso-runtime-review.mjs");await ssoRuntimeReview(dir);
  const {centralRuntimeReview}=await import("./property-central-runtime-review.mjs");await centralRuntimeReview(dir);
- console.log("PASS: compiled Cloudflare frontend → private API Worker → isolated real D1; 22 route checks plus PWA asset checks.");
+ console.log("PASS: compiled Cloudflare frontend → private API Worker → isolated real D1; existing route and PWA asset checks, plus 4 provisional estimate checks.");
 }finally{await mf?.dispose();rmSync(dir,{recursive:true,force:true})}

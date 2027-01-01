@@ -1,7 +1,6 @@
 "use client";
 import CommunityPicker from "./CommunityPicker";
 import {useState} from "react";
-const API=process.env.NEXT_PUBLIC_DOMISLINKER_API_URL||"";
 type Form={title:string;type:string;community_slug:string;location_label:string;price:string};
 function NewAdvertisementInner(){
  const [form,setForm]=useState<Form>({title:"",type:"rent",community_slug:"",location_label:"",price:""});

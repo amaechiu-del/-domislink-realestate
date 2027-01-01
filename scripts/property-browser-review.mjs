@@ -12,7 +12,11 @@ export async function browserReview(dispatch){
     try{if(statSync(file).isFile()){res.writeHead(200,{"content-type":mime[extname(file)]});return res.end(readFileSync(file))}}catch{}
    }
    const body=req.method==="GET"||req.method==="HEAD"?undefined:Buffer.concat(await Array.fromAsync(req));
-   const answer=await dispatch(req.url,{method:req.method,headers:{"accept":req.headers.accept||"*/*"},body});
+   const headersIn={"accept":req.headers.accept||"*/*"};
+   if(req.headers["content-type"])headersIn["content-type"]=req.headers["content-type"];
+   // Browser is served from ephemeral localhost; translate that exact fixture origin only.
+   if(req.headers.origin)headersIn.origin=req.headers.origin==="http://127.0.0.1:"+server.address().port?"https://properties.domislink.com":req.headers.origin;
+   const answer=await dispatch(req.url,{method:req.method,headers:headersIn,body});
    const headers=Object.fromEntries(answer.headers);
    delete headers["content-length"];delete headers["content-encoding"];
    if(headers.location?.startsWith("https://properties.domislink.com"))headers.location=headers.location.replace("https://properties.domislink.com","");

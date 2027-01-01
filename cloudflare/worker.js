@@ -16,7 +16,7 @@ import {inspectOneLink} from "./onelink-discovery.js";
 import {paystackWebhook} from "./paystack-webhook.js";
 import {createDraft,listMyDrafts,updateDraft,renewListing} from "./drafts.js";
 import {initializeCheckout,verifyCheckout,paymentStatus,reconcilePayment} from "./payments.js";
-import { quote } from "./pricing.js";
+import { quote,readQuoteInput } from "./pricing.js";
 import { verifyOneLinkToken } from "./one-link-identity.js";
 const publicReads=new Set(["/api/health","/api/ready","/api/public-ready","/api/listings","/api/listings/detail","/api/communities","/api/communities/detail","/api/communities/nearby"]);
 const enquiryReads=new Set(["/api/me","/api/auth/readiness","/api/enquiries/mine"]);
@@ -29,8 +29,9 @@ export default {async fetch(req,env){
  if(env.MARKETPLACE_RELEASE_MODE!=="full"){
   const isRead=req.method==="GET";
   const allowedPublic=isRead&&(publicReads.has(url.pathname)||(env.MARKETPLACE_SSO_ENABLED==="true"&&["/api/me","/api/auth/readiness"].includes(url.pathname)));
+  const allowedQuote=req.method==="POST"&&url.pathname==="/api/pricing/quote"&&origin===env.APP_ORIGIN&&!!allowed&&env.MARKETPLACE_RELEASE_MODE==="public-browse";
   const allowedEnquiry=env.MARKETPLACE_ENQUIRIES_ENABLED==="true"&&((isRead&&enquiryReads.has(url.pathname))||(req.method==="POST"&&url.pathname==="/api/enquiries"));
-  if(!allowedPublic&&!allowedEnquiry)return json({error:"This service is not enabled for the public marketplace release"},403,allowed);
+  if(!allowedPublic&&!allowedEnquiry&&!allowedQuote)return json({error:"This service is not enabled for the public marketplace release"},403,allowed);
  }
  if(url.pathname==="/api/public-ready"&&req.method==="GET"){
   if(!env.DB)return json({ready:false,reason:"D1 binding missing"},503,allowed);
@@ -102,9 +103,9 @@ export default {async fetch(req,env){
  if(url.pathname==="/api/payments/initialize"&&req.method==="POST")return initializeCheckout(req,env,allowed);
  if(url.pathname==="/api/payments/verify"&&req.method==="POST")return verifyCheckout(req,env,allowed);
  if(url.pathname==="/api/pricing/quote"&&req.method==="POST"){
-  let body;try{body=await req.json()}catch{return json({error:"Invalid JSON"},400,allowed)}
-  try{return json({quote:quote({type:body.type,days:body.days??45,featured:body.featured??false}),status:"estimate_only",checkout_enabled:false},200,allowed)}
-  catch(e){return json({error:e.message},400,allowed)}
+  if(!allowed)return json({error:"Origin not allowed"},403,"");
+  const parsed=await readQuoteInput(req);if(parsed.status!==200)return json({error:parsed.error},parsed.status,allowed);
+  return json({quote:quote(parsed.input),status:"estimate_only",checkout_enabled:false},200,allowed)
  }
  if(url.pathname==="/api/me"&&req.method==="GET"){
   const auth=req.headers.get("Authorization")||"";
