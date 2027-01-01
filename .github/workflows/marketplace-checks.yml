@@ -36,7 +36,7 @@ jobs:
       - name: Release preflight
         run: node scripts/release-preflight.mjs
       - name: Reject legacy mock or payment entry points
-        run: node --test scripts/public-entrypoints.test.mjs scripts/property-activation-check.test.mjs scripts/property-pwa-central.test.mjs scripts/property-central-operations.test.mjs scripts/property-search.test.mjs scripts/property-planning.test.mjs scripts/property-budget-preferences.test.mjs scripts/property-guide.test.mjs scripts/property-city.test.mjs scripts/property-integrations-transport.test.mjs scripts/property-near-me.test.mjs scripts/property-marketplace-transport.test.mjs
+        run: node --test scripts/public-entrypoints.test.mjs scripts/property-activation-check.test.mjs scripts/property-pwa-central.test.mjs scripts/property-central-operations.test.mjs scripts/property-search.test.mjs scripts/property-planning.test.mjs scripts/property-budget-preferences.test.mjs scripts/property-local-requirement.test.mjs scripts/property-guide.test.mjs scripts/property-city.test.mjs scripts/property-integrations-transport.test.mjs scripts/property-near-me.test.mjs scripts/property-marketplace-transport.test.mjs
       - name: Install frontend dependencies
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install --no-package-lock; fi
