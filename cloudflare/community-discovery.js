@@ -9,13 +9,19 @@ export async function communityDetail(req,env){
  }catch{return json({error:"Community details unavailable"},503)}
 }
 export async function nearbyCommunities(req,env){
- const url=new URL(req.url),lat=Number(url.searchParams.get("lat")),lon=Number(url.searchParams.get("lon"));
- if(!url.searchParams.has("lat")||!url.searchParams.has("lon")||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return json({error:"Valid latitude and longitude required"},400);
+ const params=new URL(req.url).searchParams;
+ const coordinate=(key,limit)=>{
+  const values=params.getAll(key);if(values.length!==1||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(values[0]))return null;
+  const n=Number(values[0]);return Number.isFinite(n)&&Math.abs(n)<=limit?n:null;
+ };
+ const lat=coordinate("lat",90),lon=coordinate("lon",180);
+ if(lat===null||lon===null)return json({error:"Valid latitude and longitude required"},400);
  try{
-  // Bounding-box search is index-friendly for future geospatial migration; distances are approximate.
+  // Existing approximate 0.5-degree neighbourhood. Apply both bounds before
+  // LIMIT; wrapped longitude handles communities on either side of ±180.
+  // This is angular proximity, not a route distance or individual address.
   const delta=0.5,lower=Math.max(-90,lat-delta),upper=Math.min(90,lat+delta);
-  const rows=await env.DB.prepare("SELECT slug,name,latitude,longitude,city_name,state_name FROM communities WHERE verified=1 AND latitude BETWEEN ? AND ? AND longitude IS NOT NULL ORDER BY ABS(latitude-?)+ABS(longitude-?) LIMIT 30").bind(lower,upper,lat,lon).all();
-  const items=(rows.results||[]).filter(x=>Math.abs(x.longitude-lon)<=delta);
-  return json({items});
+  const rows=await env.DB.prepare("SELECT slug,name,latitude,longitude,city_name,state_name FROM communities WHERE verified=1 AND latitude BETWEEN ? AND ? AND longitude BETWEEN -180 AND 180 AND MIN(ABS(longitude-?),360-ABS(longitude-?))<=? ORDER BY ABS(latitude-?)+MIN(ABS(longitude-?),360-ABS(longitude-?)),slug LIMIT 30").bind(lower,upper,lon,lon,delta,lat,lon,lon).all();
+  return json({items:rows.results||[]});
  }catch{return json({error:"Nearby communities unavailable"},503)}
 }
