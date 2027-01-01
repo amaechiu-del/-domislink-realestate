@@ -1,0 +1,28 @@
+{
+  "name": "domislinker-marketplace-api",
+  "main": "worker-entry.js",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "domislinker-db",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
+  "vars": {
+    "APP_ORIGIN": "https://properties.domislink.com",
+    "ONELINK_ISSUER": "https://sso.domislink.com",
+    "MARKETPLACE_RELEASE_MODE": "public-browse",
+    "MARKETPLACE_ENQUIRIES_ENABLED": "false",
+    "VOICE_CRON_ENABLED": "false",
+    "VOICE_CRON_BATCH_SIZE": "3",
+    "MARKETPLACE_SSO_ENABLED": "true",
+    "PROPERTY_PRIVATE_ECOSYSTEM_ENABLED": "false",
+    "PROPERTY_WORKSPACE_ENABLED": "false"
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
+}
